@@ -11,6 +11,9 @@ interface PaginationProps {
   itemName?: string;
 }
 
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500';
+
 const Pagination: React.FC<PaginationProps> = ({
   currentPage,
   totalPages,
@@ -25,30 +28,35 @@ const Pagination: React.FC<PaginationProps> = ({
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-4 border-t border-slate-200 dark:border-white/5 bg-slate-100/50 dark:bg-slate-950/10">
       {/* Element statistics */}
-      <div className="text-xs text-slate-500 dark:text-slate-400">
+      <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
         Mostrando <strong className="text-slate-700 dark:text-slate-200">{startElement}</strong> a{' '}
         <strong className="text-slate-700 dark:text-slate-200">{endElement}</strong> de{' '}
         <strong className="text-slate-700 dark:text-slate-200">{totalElements}</strong> {itemName}
       </div>
 
       {/* Navigation Buttons */}
-      <div className="flex items-center gap-1">
+      <nav aria-label="Paginación" className="flex items-center gap-1">
         <button
+          type="button"
           onClick={() => onPageChange(Math.max(1, currentPage - 1))}
           disabled={currentPage === 1}
-          className="p-2 rounded-lg border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-white/2 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-white/5 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer"
+          aria-label="Página anterior"
+          className={`p-2 rounded-lg border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-white/2 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-white/5 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer ${FOCUS_RING}`}
         >
-          <ChevronLeft className="w-4 h-4" />
+          <ChevronLeft className="w-4 h-4" aria-hidden="true" />
         </button>
 
         {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
           <button
             key={page}
+            type="button"
             onClick={() => onPageChange(page)}
-            className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+            aria-label={`Página ${page}`}
+            aria-current={currentPage === page ? 'page' : undefined}
+            className={`px-3 py-1 text-xs font-semibold rounded-lg tabular-nums transition-colors cursor-pointer ${FOCUS_RING} ${
               currentPage === page
-                ? 'bg-indigo-600 text-white'
-                : 'border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-white/2 text-slate-500 dark:text-slate-400 hover:bg-slate-250 dark:hover:bg-white/5 hover:text-slate-700 dark:hover:text-slate-200'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-white/2 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-white/5 hover:text-slate-700 dark:hover:text-slate-200'
             }`}
           >
             {page}
@@ -56,13 +64,15 @@ const Pagination: React.FC<PaginationProps> = ({
         ))}
 
         <button
+          type="button"
           onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
           disabled={currentPage === totalPages}
-          className="p-2 rounded-lg border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-white/2 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-white/5 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer"
+          aria-label="Página siguiente"
+          className={`p-2 rounded-lg border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-white/2 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-white/5 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer ${FOCUS_RING}`}
         >
-          <ChevronRight className="w-4 h-4" />
+          <ChevronRight className="w-4 h-4" aria-hidden="true" />
         </button>
-      </div>
+      </nav>
     </div>
   );
 };

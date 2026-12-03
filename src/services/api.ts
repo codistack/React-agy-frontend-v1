@@ -30,8 +30,8 @@ export const userService = {
     const response = await api.post<UserDto>('/api/users', user);
     return response.data;
   },
-  getAll: async (): Promise<UserDto[]> => {
-    const response = await api.get<UserDto[]>('/api/users');
+  getAll: async (signal?: AbortSignal): Promise<UserDto[]> => {
+    const response = await api.get<UserDto[]>('/api/users', { signal });
     return response.data;
   },
   update: async (id: number, user: UserCreateDto): Promise<UserDto> => {
@@ -45,8 +45,8 @@ export const userService = {
 
 // Customer Services
 export const customerService = {
-  getAll: async (): Promise<CustomerDto[]> => {
-    const response = await api.get<CustomerDto[]>('/api/customers');
+  getAll: async (signal?: AbortSignal): Promise<CustomerDto[]> => {
+    const response = await api.get<CustomerDto[]>('/api/customers', { signal });
     return response.data;
   },
   create: async (customer: CustomerDto): Promise<CustomerDto> => {

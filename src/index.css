@@ -5,6 +5,14 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  .dark {
+    color-scheme: dark;
+  }
+
   body {
     background-color: #f8fafc;
     color: #0f172a;
@@ -19,32 +27,41 @@
     background-color: #0b0f19;
     color: #f1f5f9;
   }
+
+  button,
+  a,
+  input,
+  select {
+    touch-action: manipulation;
+  }
 }
 
 /* Premium Adaptive Custom Classes */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.78);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.04);
-  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 8px 32px 0 rgba(15, 23, 42, 0.05);
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .dark .glass-panel {
-  background: rgba(17, 24, 39, 0.7);
+  background: rgba(17, 24, 39, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
 }
 
 .glass-card-hover {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
 }
 
 .glass-card-hover:hover {
-  transform: translateY(-4px);
-  border-color: rgba(99, 102, 241, 0.3);
-  box-shadow: 0 12px 40px 0 rgba(99, 102, 241, 0.15);
+  transform: translateY(-3px);
+  border-color: rgba(99, 102, 241, 0.35);
+  box-shadow: 0 12px 40px 0 rgba(99, 102, 241, 0.14);
 }
 
 /* Custom Gradients */
@@ -52,7 +69,6 @@
   background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #db2777 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  transition: background 0.3s ease;
 }
 
 .dark .text-gradient {
@@ -62,7 +78,7 @@
 }
 
 .bg-gradient-premium {
-  background: radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.06) 0%, rgba(241, 245, 249, 0) 60%), #f8fafc;
+  background: radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.08) 0%, rgba(241, 245, 249, 0) 60%), #f8fafc;
   transition: background 0.3s ease;
 }
 
@@ -87,7 +103,7 @@
 /* Slide Down entry animation for Portals Toast */
 @keyframes slide-down {
   0% {
-    transform: translate(-50%, -20px);
+    transform: translate(-50%, -16px);
     opacity: 0;
   }
   100% {
@@ -97,7 +113,36 @@
 }
 
 .animate-slide-down {
-  animation: slide-down 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slide-down 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Subtle Scale In animation for Modal Dialogs */
+@keyframes scale-in {
+  0% {
+    transform: scale(0.96) translateY(6px);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-scale-in {
+  animation: scale-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Honor user motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-slow,
+  .animate-slide-down,
+  .animate-scale-in {
+    animation: none;
+  }
+
+  .glass-card-hover:hover {
+    transform: none;
+  }
 }
 
 /* Custom Scrollbar for Premium Feel */

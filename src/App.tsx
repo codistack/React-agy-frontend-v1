@@ -1,78 +1,72 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
-import { useThemeStore } from './store/themeStore';
 import ProtectedRoute from './components/ProtectedRoute';
 import Layout from './components/Layout';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import Dashboard from './pages/Dashboard';
-import Customers from './pages/Customers';
-import UsersList from './pages/Users';
+
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Customers = lazy(() => import('./pages/Customers'));
+const UsersList = lazy(() => import('./pages/Users'));
+
+const AppLoader: React.FC<{ message?: string }> = ({ message = 'Cargando…' }) => (
+  <div className="min-h-screen bg-slate-50 dark:bg-[#070a13] flex flex-col items-center justify-center space-y-4 transition-colors duration-300">
+    <div className="w-10 h-10 rounded-full border-4 border-slate-200 dark:border-slate-700 border-t-indigo-500 animate-spin" />
+    <p className="text-slate-500 dark:text-slate-400 text-sm font-medium animate-pulse">{message}</p>
+  </div>
+);
 
 const App: React.FC = () => {
   const checkSession = useAuthStore((state) => state.checkSession);
   const loading = useAuthStore((state) => state.loading);
-  const theme = useThemeStore((state) => state.theme);
 
   useEffect(() => {
     checkSession();
   }, [checkSession]);
 
-  useEffect(() => {
-    const root = window.document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-  }, [theme]);
-
   if (loading) {
-    return (
-      <div className="min-h-screen bg-[#070a13] flex flex-col items-center justify-center space-y-4">
-        <div className="w-10 h-10 rounded-full border-4 border-slate-700 border-t-indigo-500 animate-spin"></div>
-        <p className="text-slate-400 text-sm font-medium animate-pulse">Iniciando aplicación…</p>
-      </div>
-    );
+    return <AppLoader message="Iniciando aplicación…" />;
   }
 
   return (
     <BrowserRouter>
-      <Routes>
-        {/* Public Authentication Routes */}
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+      <Suspense fallback={<AppLoader />}>
+        <Routes>
+          {/* Public Authentication Routes */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
 
-        {/* Secure / Protected Application Routes */}
-        <Route
-          path="/"
-          element={
-            <ProtectedRoute>
-              <Layout />
-            </ProtectedRoute>
-          }
-        >
-          {/* Redirect root to dashboard */}
-          <Route index element={<Navigate to="/dashboard" replace />} />
-          
-          <Route path="dashboard" element={<Dashboard />} />
-          <Route path="customers" element={<Customers />} />
-          
-          {/* Admin only route */}
+          {/* Secure / Protected Application Routes */}
           <Route
-            path="users"
+            path="/"
             element={
-              <ProtectedRoute requiredRole="ROLE_ADMIN">
-                <UsersList />
+              <ProtectedRoute>
+                <Layout />
               </ProtectedRoute>
             }
-          />
-        </Route>
+          >
+            {/* Redirect root to dashboard */}
+            <Route index element={<Navigate to="/dashboard" replace />} />
 
-        {/* Catch-all route redirects to dashboard */}
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
-      </Routes>
+            <Route path="dashboard" element={<Dashboard />} />
+            <Route path="customers" element={<Customers />} />
+
+            {/* Admin only route */}
+            <Route
+              path="users"
+              element={
+                <ProtectedRoute requiredRole="ROLE_ADMIN">
+                  <UsersList />
+                </ProtectedRoute>
+              }
+            />
+          </Route>
+
+          {/* Catch-all route redirects to dashboard */}
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 };

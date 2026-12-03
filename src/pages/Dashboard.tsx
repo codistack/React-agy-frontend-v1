@@ -1,64 +1,74 @@
 import React, { useEffect, useState } from 'react';
-import { useAuthStore } from '../store/authStore';
+import { useAuthStore, selectIsAdmin } from '../store/authStore';
 import { customerService, userService } from '../services/api';
+import { isRequestCanceled } from '../utils/error';
 import { Users, ShieldAlert, Award, Key, UserCheck, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const Dashboard: React.FC = () => {
-  const user = useAuthStore((state) => state.user);
-  const hasRole = useAuthStore((state) => state.hasRole);
+  const userName = useAuthStore((state) => state.user?.email.split('@')[0] ?? '');
+  const isAdmin = useAuthStore(selectIsAdmin);
   const [customerCount, setCustomerCount] = useState<number | null>(null);
   const [userCount, setUserCount] = useState<number | null>(null);
   const [loadingStats, setLoadingStats] = useState(true);
-
-  const isAdmin = hasRole('ROLE_ADMIN');
+  const [statsError, setStatsError] = useState(false);
 
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchStats = async () => {
       try {
         setLoadingStats(true);
+        setStatsError(false);
+
         if (isAdmin) {
           const [customers, users] = await Promise.all([
-            customerService.getAll(),
-            userService.getAll()
+            customerService.getAll(controller.signal),
+            userService.getAll(controller.signal),
           ]);
           setCustomerCount(customers.length);
           setUserCount(users.length);
         } else {
-          const customers = await customerService.getAll();
+          const customers = await customerService.getAll(controller.signal);
           setCustomerCount(customers.length);
         }
-      } catch (err) {
-        console.error('Error fetching dashboard stats', err);
+      } catch (err: unknown) {
+        if (!isRequestCanceled(err)) {
+          console.error('Error fetching dashboard stats', err);
+          setStatsError(true);
+        }
       } finally {
-        setLoadingStats(false);
+        if (!controller.signal.aborted) {
+          setLoadingStats(false);
+        }
       }
     };
 
     fetchStats();
+    return () => controller.abort();
   }, [isAdmin]);
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-8">
       {/* Header welcome banner */}
       <div className="glass-panel rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 overflow-hidden relative border border-slate-200 dark:border-white/5">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="space-y-2 relative z-10">
+        <div aria-hidden="true" className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="space-y-2 relative z-10 min-w-0">
           <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400">
-            <Award className="w-5 h-5" />
+            <Award className="w-5 h-5" aria-hidden="true" />
             <span className="text-xs font-bold uppercase tracking-wider">Dashboard de Seguridad</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-white">
-            ¡Bienvenido de nuevo, <span className="text-gradient">{user?.email.split('@')[0]}</span>!
-          </h2>
-          <p className="text-slate-500 dark:text-slate-400 text-sm sm:text-base max-w-xl">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-white text-balance">
+            ¡Bienvenido de nuevo, <span className="text-gradient break-all">{userName}</span>!
+          </h1>
+          <p className="text-slate-500 dark:text-slate-400 text-sm sm:text-base max-w-xl text-pretty">
             Has iniciado sesión de manera segura. A continuación tienes un resumen del estado del sistema y los controles de acceso.
           </p>
         </div>
 
-        <div className="flex items-center gap-3 relative z-10 bg-white dark:bg-slate-950/40 border border-slate-200 dark:border-white/5 px-4 py-3 rounded-2xl">
+        <div className="flex items-center gap-3 relative z-10 bg-white dark:bg-slate-950/40 border border-slate-200 dark:border-white/5 px-4 py-3 rounded-2xl shrink-0">
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isAdmin ? 'bg-purple-500/10 text-purple-600 dark:text-purple-400' : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'}`}>
-            <UserCheck className="w-5 h-5" />
+            <UserCheck className="w-5 h-5" aria-hidden="true" />
           </div>
           <div className="flex flex-col text-left">
             <span className="text-xs text-slate-400 dark:text-slate-500 font-medium">Nivel de Acceso</span>
@@ -69,21 +79,30 @@ const Dashboard: React.FC = () => {
         </div>
       </div>
 
+      {statsError && (
+        <div
+          role="alert"
+          className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-sm font-medium"
+        >
+          No se pudieron cargar algunas estadísticas del servidor.
+        </div>
+      )}
+
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Customer Stats */}
         <div className="glass-panel glass-card-hover rounded-2xl p-6 flex items-start gap-4 border border-slate-200 dark:border-white/5">
           <div className="w-12 h-12 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-            <Users className="w-6 h-6" />
+            <Users className="w-6 h-6" aria-hidden="true" />
           </div>
-          <div className="space-y-1 text-left">
+          <div className="space-y-1 text-left" aria-live="polite">
             <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Clientes Totales</span>
             {loadingStats ? (
-              <div className="h-8 w-16 bg-slate-200 dark:bg-white/5 animate-pulse rounded-md mt-1"></div>
+              <div className="h-9 w-16 bg-slate-200 dark:bg-white/5 animate-pulse rounded-md mt-1" />
             ) : (
-              <h3 className="text-3xl font-extrabold text-slate-800 dark:text-white">
+              <p className="text-3xl font-extrabold text-slate-800 dark:text-white tabular-nums">
                 {customerCount !== null ? customerCount : '--'}
-              </h3>
+              </p>
             )}
             <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Sincronizado con base de datos H2</p>
           </div>
@@ -92,22 +111,22 @@ const Dashboard: React.FC = () => {
         {/* User Stats (Admin-restricted) */}
         <div className="glass-panel glass-card-hover rounded-2xl p-6 flex items-start gap-4 relative overflow-hidden border border-slate-200 dark:border-white/5">
           {!isAdmin && (
-            <div className="absolute inset-0 bg-slate-100/60 dark:bg-slate-950/40 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center z-10">
-              <Key className="w-5 h-5 text-slate-500 dark:text-slate-500 mb-1" />
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Acceso restringido a Admins</span>
+            <div className="absolute inset-0 bg-slate-100/70 dark:bg-slate-950/50 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center z-10">
+              <Key className="w-5 h-5 text-slate-500 mb-1" aria-hidden="true" />
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Acceso restringido a Admins</span>
             </div>
           )}
           <div className="w-12 h-12 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-            <Users className="w-6 h-6" />
+            <Users className="w-6 h-6" aria-hidden="true" />
           </div>
-          <div className="space-y-1 text-left">
+          <div className="space-y-1 text-left" aria-live="polite">
             <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Usuarios Registrados</span>
             {loadingStats ? (
-              <div className="h-8 w-16 bg-slate-200 dark:bg-white/5 animate-pulse rounded-md mt-1"></div>
+              <div className="h-9 w-16 bg-slate-200 dark:bg-white/5 animate-pulse rounded-md mt-1" />
             ) : (
-              <h3 className="text-3xl font-extrabold text-slate-800 dark:text-white">
+              <p className="text-3xl font-extrabold text-slate-800 dark:text-white tabular-nums">
                 {userCount !== null ? userCount : '--'}
-              </h3>
+              </p>
             )}
             <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Usuarios con accesos asignados</p>
           </div>
@@ -116,74 +135,76 @@ const Dashboard: React.FC = () => {
         {/* System Details */}
         <div className="glass-panel glass-card-hover rounded-2xl p-6 flex items-start gap-4 border border-slate-200 dark:border-white/5">
           <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-            <ShieldAlert className="w-6 h-6" />
+            <ShieldAlert className="w-6 h-6" aria-hidden="true" />
           </div>
-          <div className="space-y-1 text-left">
+          <div className="space-y-1 text-left min-w-0">
             <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Estado de Sesión</span>
-            <h3 className="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-ping"></span>
+            <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" aria-hidden="true" />
               Conexión Activa
-            </h3>
+            </p>
             <p className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-1 truncate">JWT Cookie: HttpOnly (Lax)</p>
           </div>
         </div>
       </div>
 
       {/* Action shortcuts */}
-      <div className="glass-panel rounded-2xl p-6 sm:p-8 space-y-6 border border-slate-200 dark:border-white/5">
-        <h3 className="text-lg font-bold text-slate-800 dark:text-white text-left">Acciones Rápidas</h3>
+      <section aria-labelledby="quick-actions-heading" className="glass-panel rounded-2xl p-6 sm:p-8 space-y-6 border border-slate-200 dark:border-white/5">
+        <h2 id="quick-actions-heading" className="text-lg font-bold text-slate-800 dark:text-white text-left text-balance">
+          Acciones Rápidas
+        </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Link
             to="/customers"
-            className="flex items-center justify-between p-4 rounded-xl border border-slate-200 dark:border-white/5 bg-white dark:bg-slate-950/30 hover:bg-slate-100 dark:hover:bg-slate-950/50 hover:border-indigo-500/30 dark:hover:border-indigo-500/30 transition-all duration-300 group"
+            className="flex items-center justify-between p-4 rounded-xl border border-slate-200 dark:border-white/5 bg-white dark:bg-slate-950/30 hover:bg-slate-100 dark:hover:bg-slate-950/50 hover:border-indigo-500/30 dark:hover:border-indigo-500/30 transition-colors duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-indigo-500/10 text-indigo-650 dark:text-indigo-400 flex items-center justify-center">
-                <Users className="w-5 h-5" />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <Users className="w-5 h-5" aria-hidden="true" />
               </div>
-              <div className="flex flex-col text-left">
+              <div className="flex flex-col text-left min-w-0">
                 <span className="text-sm font-bold text-slate-800 dark:text-slate-200">Gestionar Clientes</span>
-                <span className="text-xs text-slate-400 dark:text-slate-500">Listado, filtrado y creación de clientes</span>
+                <span className="text-xs text-slate-400 dark:text-slate-500 truncate">Listado, filtrado y creación de clientes</span>
               </div>
             </div>
-            <ChevronRight className="w-5 h-5 text-slate-400 dark:text-slate-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 group-hover:translate-x-1 transition-all" />
+            <ChevronRight className="w-5 h-5 text-slate-400 dark:text-slate-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 group-hover:translate-x-1 transition-transform shrink-0" aria-hidden="true" />
           </Link>
 
           {isAdmin ? (
             <Link
               to="/users"
-              className="flex items-center justify-between p-4 rounded-xl border border-slate-200 dark:border-white/5 bg-white dark:bg-slate-950/30 hover:bg-slate-100 dark:hover:bg-slate-950/50 hover:border-purple-500/30 dark:hover:border-purple-500/30 transition-all duration-300 group"
+              className="flex items-center justify-between p-4 rounded-xl border border-slate-200 dark:border-white/5 bg-white dark:bg-slate-950/30 hover:bg-slate-100 dark:hover:bg-slate-950/50 hover:border-purple-500/30 dark:hover:border-purple-500/30 transition-colors duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
             >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-purple-500/10 text-purple-650 dark:text-purple-400 flex items-center justify-center">
-                  <Users className="w-5 h-5" />
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                  <Users className="w-5 h-5" aria-hidden="true" />
                 </div>
-                <div className="flex flex-col text-left">
+                <div className="flex flex-col text-left min-w-0">
                   <span className="text-sm font-bold text-slate-800 dark:text-slate-200">Administrar Usuarios</span>
-                  <span className="text-xs text-slate-400 dark:text-slate-500">Visualizar lista completa de usuarios del sistema</span>
+                  <span className="text-xs text-slate-400 dark:text-slate-500 truncate">Visualizar lista completa de usuarios del sistema</span>
                 </div>
               </div>
-              <ChevronRight className="w-5 h-5 text-slate-400 dark:text-slate-500 group-hover:text-purple-600 dark:group-hover:text-purple-400 group-hover:translate-x-1 transition-all" />
+              <ChevronRight className="w-5 h-5 text-slate-400 dark:text-slate-500 group-hover:text-purple-600 dark:group-hover:text-purple-400 group-hover:translate-x-1 transition-transform shrink-0" aria-hidden="true" />
             </Link>
           ) : (
             <div
               className="flex items-center justify-between p-4 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-200/30 dark:bg-slate-950/10 opacity-60 cursor-not-allowed"
               title="Esta acción requiere privilegios de administrador"
             >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center">
-                  <Key className="w-5 h-5" />
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center shrink-0">
+                  <Key className="w-5 h-5" aria-hidden="true" />
                 </div>
-                <div className="flex flex-col text-left">
-                  <span className="text-sm font-bold text-slate-400">Ver Usuarios (Bloqueado)</span>
-                  <span className="text-xs text-slate-650 dark:text-slate-600">Requiere permisos ROLE_ADMIN</span>
+                <div className="flex flex-col text-left min-w-0">
+                  <span className="text-sm font-bold text-slate-500 dark:text-slate-400">Ver Usuarios (Bloqueado)</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-600 truncate">Requiere permisos ROLE_ADMIN</span>
                 </div>
               </div>
-              <Key className="w-5 h-5 text-slate-400 dark:text-slate-600" />
+              <Key className="w-5 h-5 text-slate-400 dark:text-slate-600 shrink-0" aria-hidden="true" />
             </div>
           )}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

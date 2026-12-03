@@ -12,6 +12,13 @@ interface AuthState {
   hasRole: (role: string) => boolean;
 }
 
+export function hasUserRole(user: UserDto | null, role: string): boolean {
+  if (!user || !user.roles) return false;
+  return user.roles.split(',').some((r) => r.trim() === role);
+}
+
+export const selectIsAdmin = (state: AuthState): boolean => hasUserRole(state.user, 'ROLE_ADMIN');
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   loading: true,
@@ -57,8 +64,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   hasRole: (role: string): boolean => {
-    const { user } = get();
-    if (!user || !user.roles) return false;
-    return user.roles.split(',').map((r) => r.trim()).includes(role);
+    return hasUserRole(get().user, role);
   },
 }));
