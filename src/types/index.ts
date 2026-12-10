@@ -19,6 +19,29 @@ export interface CustomerDto {
   address?: string;
 }
 
+export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE' | 'CANCELLED';
+
+export interface InvoiceItemDto {
+  id?: number;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  subtotal?: number;
+}
+
+export interface InvoiceDto {
+  id?: number;
+  customerId: number;
+  customerName?: string;
+  invoiceNumber: string;
+  description?: string;
+  total?: number;
+  status?: InvoiceStatus;
+  issueDate?: string;
+  dueDate?: string;
+  items?: InvoiceItemDto[];
+}
+
 export interface LoginRequest {
   email: string;
   password?: string;

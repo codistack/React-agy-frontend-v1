@@ -47,3 +47,38 @@ export const userUpdateSchema = z.object({
     }),
   roles: z.string().optional(),
 });
+
+export const invoiceItemSchema = z.object({
+  description: z
+    .string()
+    .min(1, 'La descripción del ítem es obligatoria')
+    .max(255, 'La descripción no puede superar los 255 caracteres'),
+  quantity: z
+    .number({ error: 'La cantidad debe ser un número válido' })
+    .int('La cantidad debe ser un entero')
+    .min(1, 'La cantidad mínima es 1'),
+  unitPrice: z
+    .number({ error: 'El precio unitario debe ser un número válido' })
+    .min(0, 'El precio unitario no puede ser negativo'),
+});
+
+export const invoiceSchema = z.object({
+  customerId: z
+    .number({ error: 'Debe seleccionar un cliente' })
+    .int()
+    .positive('Debe seleccionar un cliente'),
+  invoiceNumber: z
+    .string()
+    .min(1, 'El número de factura es obligatorio')
+    .max(50, 'El número de factura no puede superar los 50 caracteres'),
+  description: z
+    .string()
+    .max(255, 'La descripción no puede superar los 255 caracteres')
+    .optional(),
+  status: z.enum(['PENDING', 'PAID', 'OVERDUE', 'CANCELLED']),
+  issueDate: z.string().optional(),
+  dueDate: z.string().optional(),
+  items: z
+    .array(invoiceItemSchema)
+    .min(1, 'Debe agregar al menos un ítem a la factura'),
+});

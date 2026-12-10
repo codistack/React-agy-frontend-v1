@@ -1,10 +1,11 @@
 import React from 'react';
 import type { CustomerDto } from '../../types';
-import { Edit2, Trash2, Mail, Phone, MapPin } from 'lucide-react';
+import { Edit2, Trash2, Mail, Phone, MapPin, FileText } from 'lucide-react';
 
 interface CustomerTableRowProps {
   customer: CustomerDto;
   isAdmin: boolean;
+  onViewInvoices: (customer: CustomerDto) => void;
   onEdit: (customer: CustomerDto) => void;
   onDelete: (id: number) => void;
 }
@@ -15,6 +16,7 @@ const ACTION_BUTTON_CLASS =
 const CustomerTableRow: React.FC<CustomerTableRowProps> = ({
   customer,
   isAdmin,
+  onViewInvoices,
   onEdit,
   onDelete,
 }) => {
@@ -57,30 +59,42 @@ const CustomerTableRow: React.FC<CustomerTableRowProps> = ({
           <span className="text-xs text-slate-400 dark:text-slate-600 italic">No especificada</span>
         )}
       </td>
-      {isAdmin && (
-        <td className="px-6 py-4">
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => onEdit(customer)}
-              className={`${ACTION_BUTTON_CLASS} hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-400`}
-              title="Editar cliente"
-              aria-label={`Editar cliente ${customer.firstName} ${customer.lastName}`}
-            >
-              <Edit2 className="w-4 h-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => customer.id && onDelete(customer.id)}
-              className={`${ACTION_BUTTON_CLASS} hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400`}
-              title="Eliminar cliente"
-              aria-label={`Eliminar cliente ${customer.firstName} ${customer.lastName}`}
-            >
-              <Trash2 className="w-4 h-4" aria-hidden="true" />
-            </button>
-          </div>
-        </td>
-      )}
+      <td className="px-6 py-4">
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => onViewInvoices(customer)}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-white/2 text-slate-600 dark:text-slate-300 hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-400 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            title="Ver facturas del cliente"
+            aria-label={`Ver facturas de ${customer.firstName} ${customer.lastName}`}
+          >
+            <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Facturas</span>
+          </button>
+          {isAdmin && (
+            <>
+              <button
+                type="button"
+                onClick={() => onEdit(customer)}
+                className={`${ACTION_BUTTON_CLASS} hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-400`}
+                title="Editar cliente"
+                aria-label={`Editar cliente ${customer.firstName} ${customer.lastName}`}
+              >
+                <Edit2 className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => customer.id && onDelete(customer.id)}
+                className={`${ACTION_BUTTON_CLASS} hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400`}
+                title="Eliminar cliente"
+                aria-label={`Eliminar cliente ${customer.firstName} ${customer.lastName}`}
+              >
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </>
+          )}
+        </div>
+      </td>
     </tr>
   );
 };

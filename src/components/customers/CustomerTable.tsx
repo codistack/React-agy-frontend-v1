@@ -6,6 +6,7 @@ import CustomerTableRow from './CustomerTableRow';
 interface CustomerTableProps {
   customers: CustomerDto[];
   isAdmin: boolean;
+  onViewInvoices: (customer: CustomerDto) => void;
   onEdit: (customer: CustomerDto) => void;
   onDelete: (id: number) => void;
 }
@@ -13,6 +14,7 @@ interface CustomerTableProps {
 const CustomerTable: React.FC<CustomerTableProps> = ({
   customers,
   isAdmin,
+  onViewInvoices,
   onEdit,
   onDelete,
 }) => {
@@ -36,7 +38,7 @@ const CustomerTable: React.FC<CustomerTableProps> = ({
             <th scope="col" className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Cliente</th>
             <th scope="col" className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Contacto</th>
             <th scope="col" className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dirección</th>
-            {isAdmin && <th scope="col" className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Acciones</th>}
+            <th scope="col" className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Acciones</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200 dark:divide-white/5">
@@ -45,6 +47,7 @@ const CustomerTable: React.FC<CustomerTableProps> = ({
               key={customer.id}
               customer={customer}
               isAdmin={isAdmin}
+              onViewInvoices={onViewInvoices}
               onEdit={onEdit}
               onDelete={onDelete}
             />

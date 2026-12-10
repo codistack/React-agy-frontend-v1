@@ -8,6 +8,7 @@ const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Customers = lazy(() => import('./pages/Customers'));
+const Invoices = lazy(() => import('./pages/Invoices'));
 const UsersList = lazy(() => import('./pages/Users'));
 
 const AppLoader: React.FC<{ message?: string }> = ({ message = 'Cargando…' }) => (
@@ -51,6 +52,8 @@ const App: React.FC = () => {
 
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="customers" element={<Customers />} />
+            <Route path="customers/:customerId/invoices" element={<Invoices />} />
+            <Route path="invoices" element={<Invoices />} />
 
             {/* Admin only route */}
             <Route

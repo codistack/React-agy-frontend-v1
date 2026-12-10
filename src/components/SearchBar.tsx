@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Search, X } from 'lucide-react';
 
 interface SearchBarProps {
@@ -8,11 +8,13 @@ interface SearchBarProps {
 }
 
 const SearchBar: React.FC<SearchBarProps> = ({ value, onChange, placeholder = 'Buscar…' }) => {
+  const inputId = useId();
   return (
     <div className="glass-panel rounded-2xl p-4 border border-slate-200 dark:border-white/5">
       <div className="relative">
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500 pointer-events-none" aria-hidden="true" />
         <input
+          id={inputId}
           type="search"
           name="search"
           autoComplete="off"

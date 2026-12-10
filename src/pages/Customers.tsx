@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { CustomerDto } from '../types';
 import { customerService } from '../services/api';
 import { selectIsAdmin, useAuthStore } from '../store/authStore';
@@ -35,6 +36,7 @@ const Customers: React.FC = () => {
   const [customerToDeleteId, setCustomerToDeleteId] = useState<number | null>(null);
 
   const isAdmin = useAuthStore(selectIsAdmin);
+  const navigate = useNavigate();
 
   const {
     searchQuery,
@@ -74,6 +76,15 @@ const Customers: React.FC = () => {
     fetchCustomers();
     return () => controller.abort();
   }, []);
+
+  const handleViewInvoices = useCallback(
+    (customer: CustomerDto) => {
+      if (customer.id) {
+        navigate(`/customers/${customer.id}/invoices`);
+      }
+    },
+    [navigate]
+  );
 
   const handleOpenAddModal = useCallback(() => {
     setSelectedCustomer(null);
@@ -175,6 +186,7 @@ const Customers: React.FC = () => {
             <CustomerTable
               customers={paginatedCustomers}
               isAdmin={isAdmin}
+              onViewInvoices={handleViewInvoices}
               onEdit={handleOpenEditModal}
               onDelete={handleDeleteClick}
             />

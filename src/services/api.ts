@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { LoginRequest, UserCreateDto, UserDto, CustomerDto } from '../types';
+import type { LoginRequest, UserCreateDto, UserDto, CustomerDto, InvoiceDto } from '../types';
 
 const api = axios.create({
   baseURL: '', // Uses the dev proxy in vite.config.ts
@@ -59,6 +59,37 @@ export const customerService = {
   },
   delete: async (id: number): Promise<void> => {
     await api.delete(`/api/customers/${id}`);
+  },
+};
+
+// Invoice Services
+export const invoiceService = {
+  getAll: async (signal?: AbortSignal): Promise<InvoiceDto[]> => {
+    const response = await api.get<InvoiceDto[]>('/api/invoices', { signal });
+    return response.data;
+  },
+  getById: async (id: number, signal?: AbortSignal): Promise<InvoiceDto> => {
+    const response = await api.get<InvoiceDto>(`/api/invoices/${id}`, { signal });
+    return response.data;
+  },
+  getByCustomerId: async (customerId: number, signal?: AbortSignal): Promise<InvoiceDto[]> => {
+    const response = await api.get<InvoiceDto[]>(`/api/customers/${customerId}/invoices`, { signal });
+    return response.data;
+  },
+  create: async (invoice: InvoiceDto): Promise<InvoiceDto> => {
+    const response = await api.post<InvoiceDto>('/api/invoices', invoice);
+    return response.data;
+  },
+  createForCustomer: async (customerId: number, invoice: InvoiceDto): Promise<InvoiceDto> => {
+    const response = await api.post<InvoiceDto>(`/api/customers/${customerId}/invoices`, invoice);
+    return response.data;
+  },
+  update: async (id: number, invoice: InvoiceDto): Promise<InvoiceDto> => {
+    const response = await api.put<InvoiceDto>(`/api/invoices/${id}`, invoice);
+    return response.data;
+  },
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/api/invoices/${id}`);
   },
 };
 

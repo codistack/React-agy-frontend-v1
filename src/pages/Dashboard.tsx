@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { useAuthStore, selectIsAdmin } from '../store/authStore';
-import { customerService, userService } from '../services/api';
+import { customerService, invoiceService, userService } from '../services/api';
 import { isRequestCanceled } from '../utils/error';
-import { Users, ShieldAlert, Award, Key, UserCheck, ChevronRight } from 'lucide-react';
+import { Users, ShieldAlert, Award, Key, UserCheck, ChevronRight, FileText } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const Dashboard: React.FC = () => {
   const userName = useAuthStore((state) => state.user?.email.split('@')[0] ?? '');
   const isAdmin = useAuthStore(selectIsAdmin);
   const [customerCount, setCustomerCount] = useState<number | null>(null);
+  const [invoiceCount, setInvoiceCount] = useState<number | null>(null);
   const [userCount, setUserCount] = useState<number | null>(null);
   const [loadingStats, setLoadingStats] = useState(true);
   const [statsError, setStatsError] = useState(false);
@@ -22,15 +23,21 @@ const Dashboard: React.FC = () => {
         setStatsError(false);
 
         if (isAdmin) {
-          const [customers, users] = await Promise.all([
+          const [customers, invoices, users] = await Promise.all([
             customerService.getAll(controller.signal),
+            invoiceService.getAll(controller.signal),
             userService.getAll(controller.signal),
           ]);
           setCustomerCount(customers.length);
+          setInvoiceCount(invoices.length);
           setUserCount(users.length);
         } else {
-          const customers = await customerService.getAll(controller.signal);
+          const [customers, invoices] = await Promise.all([
+            customerService.getAll(controller.signal),
+            invoiceService.getAll(controller.signal),
+          ]);
           setCustomerCount(customers.length);
+          setInvoiceCount(invoices.length);
         }
       } catch (err: unknown) {
         if (!isRequestCanceled(err)) {
@@ -89,7 +96,7 @@ const Dashboard: React.FC = () => {
       )}
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {/* Customer Stats */}
         <div className="glass-panel glass-card-hover rounded-2xl p-6 flex items-start gap-4 border border-slate-200 dark:border-white/5">
           <div className="w-12 h-12 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
@@ -104,7 +111,27 @@ const Dashboard: React.FC = () => {
                 {customerCount !== null ? customerCount : '--'}
               </p>
             )}
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Sincronizado con base de datos H2</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Sincronizado con Supabase</p>
+          </div>
+        </div>
+
+        {/* Invoice Stats */}
+        <div className="glass-panel glass-card-hover rounded-2xl p-6 flex items-start gap-4 border border-slate-200 dark:border-white/5">
+          <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <FileText className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <div className="space-y-1 text-left" aria-live="polite">
+            <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Facturas Emitidas</span>
+            {loadingStats ? (
+              <div className="h-9 w-16 bg-slate-200 dark:bg-white/5 animate-pulse rounded-md mt-1" />
+            ) : (
+              <p className="text-3xl font-extrabold text-slate-800 dark:text-white tabular-nums">
+                {invoiceCount !== null ? invoiceCount : '--'}
+              </p>
+            )}
+            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+              {isAdmin ? 'Gestión completa habilitada' : 'Acceso de solo lectura'}
+            </p>
           </div>
         </div>
 
@@ -153,7 +180,7 @@ const Dashboard: React.FC = () => {
         <h2 id="quick-actions-heading" className="text-lg font-bold text-slate-800 dark:text-white text-left text-balance">
           Acciones Rápidas
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Link
             to="/customers"
             className="flex items-center justify-between p-4 rounded-xl border border-slate-200 dark:border-white/5 bg-white dark:bg-slate-950/30 hover:bg-slate-100 dark:hover:bg-slate-950/50 hover:border-indigo-500/30 dark:hover:border-indigo-500/30 transition-colors duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
@@ -164,10 +191,30 @@ const Dashboard: React.FC = () => {
               </div>
               <div className="flex flex-col text-left min-w-0">
                 <span className="text-sm font-bold text-slate-800 dark:text-slate-200">Gestionar Clientes</span>
-                <span className="text-xs text-slate-400 dark:text-slate-500 truncate">Listado, filtrado y creación de clientes</span>
+                <span className="text-xs text-slate-400 dark:text-slate-500 truncate">Listado, filtrado y acceso a facturas</span>
               </div>
             </div>
             <ChevronRight className="w-5 h-5 text-slate-400 dark:text-slate-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 group-hover:translate-x-1 transition-transform shrink-0" aria-hidden="true" />
+          </Link>
+
+          <Link
+            to="/invoices"
+            className="flex items-center justify-between p-4 rounded-xl border border-slate-200 dark:border-white/5 bg-white dark:bg-slate-950/30 hover:bg-slate-100 dark:hover:bg-slate-950/50 hover:border-emerald-500/30 dark:hover:border-emerald-500/30 transition-colors duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <FileText className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="flex flex-col text-left min-w-0">
+                <span className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                  {isAdmin ? 'Administrar Facturas' : 'Consultar Facturas'}
+                </span>
+                <span className="text-xs text-slate-400 dark:text-slate-500 truncate">
+                  {isAdmin ? 'Crear, editar, eliminar y ver detalle' : 'Visualizar facturas e ítems por cliente'}
+                </span>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-slate-400 dark:text-slate-500 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 group-hover:translate-x-1 transition-transform shrink-0" aria-hidden="true" />
           </Link>
 
           {isAdmin ? (
