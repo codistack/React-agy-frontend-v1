@@ -1,8 +1,10 @@
 import axios from 'axios';
 import type { LoginRequest, UserCreateDto, UserDto, CustomerDto, InvoiceDto } from '../types';
 
+const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+
 const api = axios.create({
-  baseURL: '', // Uses the dev proxy in vite.config.ts
+  baseURL: apiBaseUrl, // Configured via VITE_API_BASE_URL in .env (falls back to dev proxy in vite.config.ts when empty)
   headers: {
     'Content-Type': 'application/json',
   },
