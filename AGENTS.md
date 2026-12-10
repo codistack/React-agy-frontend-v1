@@ -5,7 +5,7 @@ Este archivo proporciona contexto, guías operativas, comandos clave, habilidade
 ---
 
 ## 1. Descripción del Proyecto
-Este proyecto es una aplicación frontend moderna para la **Gestión de Clientes y Administración de Usuarios** construida como Single Page Application (SPA). Funciona de forma integrada con un backend (generalmente en Spring Boot) que provee una API REST segura bajo `/api`.
+Este proyecto es una aplicación frontend moderna para la **Gestión de Clientes, Facturación y Administración de Usuarios** construida como Single Page Application (SPA). Funciona de forma integrada con el backend en Spring Boot (`3-spring-api`) que provee una API REST segura bajo `/api`.
 
 ### Tech Stack Principal
 * **Core:** React 19.2.7 (TypeScript ~6.0)
@@ -90,24 +90,30 @@ Ejecuta los siguientes comandos desde la raíz del proyecto (`4-react-app/`):
 ## 4. Estructura de Directorios Clave
 El código fuente reside principalmente en `src/`:
 
-* **`src/App.tsx`:** Configuración principal de rutas (`BrowserRouter`), verificación inicial de sesión (`checkSession`) y sincronización del tema en el DOM raíz.
-* **`src/types/index.ts`:** Definiciones de tipos e interfaces de TypeScript (`UserDto`, `UserCreateDto`, `CustomerDto`, `LoginRequest`). **Siempre añade o actualiza nuevos tipos aquí**.
-* **`src/utils/schemas.ts`:** Esquemas de validación con Zod (`loginSchema`, `registerSchema`, `customerSchema`, `userCreateSchema`, `userUpdateSchema`).
-* **`src/services/api.ts`:** Cliente Axios unificado (`withCredentials: true`) y servicios de API agrupados (`authService`, `userService`, `customerService`).
+* **`src/App.tsx`:** Configuración principal de rutas (`BrowserRouter`), carga diferida (`lazy` + `Suspense`), verificación inicial de sesión (`checkSession`) y rutas protegidas.
+* **`src/types/index.ts`:** Definiciones de tipos e interfaces de TypeScript (`UserDto`, `UserCreateDto`, `CustomerDto`, `InvoiceStatus`, `InvoiceItemDto`, `InvoiceDto`, `LoginRequest`, `ApiErrorResponse`). **Siempre añade o actualiza nuevos tipos aquí**.
+* **`src/utils/schemas.ts`:** Esquemas de validación con Zod (`loginSchema`, `registerSchema`, `customerSchema`, `userCreateSchema`, `userUpdateSchema`, `invoiceItemSchema`, `invoiceSchema`).
+* **`src/utils/error.ts`:** Utilidades de extracción y normalización de errores de API.
+* **`src/hooks/useFilteredPagination.ts`:** Hook reutilizable para filtrado y paginación en listados.
+* **`src/services/api.ts`:** Cliente Axios unificado (`withCredentials: true`) y servicios de API agrupados (`authService`, `userService`, `customerService`, `invoiceService`).
 * **`src/store/`:** Stores globales de Zustand:
   * `authStore.ts` (`useAuthStore`): Maneja autenticación, estado del usuario, carga, verificación de sesión y permisos (`hasRole`).
   * `themeStore.ts` (`useThemeStore`): Controla el tema `light`/`dark` (persistido en `localStorage` bajo `theme-storage`) y la clase `dark` en `document.documentElement`.
 * **`src/components/`:** Componentes de UI modulares:
   * `ProtectedRoute.tsx`: Guardia de rutas. Valida si el usuario está autenticado y si cuenta con el `requiredRole` (ej. `ROLE_ADMIN`).
   * `Layout.tsx`: Estructura principal con barra de navegación superior (`Navbar`), área de contenido (`<Outlet />`) y pie de página.
+  * `AuthLayout.tsx`: Contenedor compartido para vistas de autenticación.
   * `Navbar.tsx`: Barra de navegación, menú de usuario y selector de tema.
   * `customers/`: `CustomerModal.tsx`, `CustomerTable.tsx`, `CustomerTableRow.tsx`.
+  * `invoices/`: `InvoiceDetailModal.tsx`, `InvoiceModal.tsx`, `InvoiceStatusBadge.tsx`, `InvoiceTable.tsx`, `InvoiceTableRow.tsx`, `invoiceHelpers.ts`.
   * `users/`: `UserModal.tsx`, `UserTable.tsx`, `UserTableRow.tsx`.
+  * `ui/`: `Modal.tsx`, `PasswordInput.tsx`, `TableSkeleton.tsx`.
   * Compartidos: `Toast.tsx`, `ConfirmModal.tsx`, `Pagination.tsx`, `SearchBar.tsx`.
 * **`src/pages/`:** Páginas completas asociadas a las rutas:
   * `Login.tsx` / `Register.tsx` (Rutas públicas `/login` y `/register`)
   * `Dashboard.tsx` (Métricas y resumen en `/dashboard`)
   * `Customers.tsx` (Gestión de Clientes en `/customers`)
+  * `Invoices.tsx` (Gestión de Facturas en `/invoices` y `/customers/:customerId/invoices`)
   * `Users.tsx` (Gestión de Usuarios en `/users`, restringido a `ROLE_ADMIN`)
 
 ---
