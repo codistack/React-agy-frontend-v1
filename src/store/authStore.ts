@@ -2,6 +2,30 @@ import { create } from 'zustand';
 import type { UserDto, LoginRequest, UserCreateDto } from '../types';
 import { authService, userService } from '../services/api';
 
+const SESSION_HINT_KEY = 'auth-session-hint';
+
+function hasSessionHint(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(SESSION_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function setSessionHint(active: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (active) {
+      window.localStorage.setItem(SESSION_HINT_KEY, '1');
+    } else {
+      window.localStorage.removeItem(SESSION_HINT_KEY);
+    }
+  } catch {
+    // Ignore storage errors (e.g. restricted browsing modes)
+  }
+}
+
 interface AuthState {
   user: UserDto | null;
   loading: boolean;
@@ -21,13 +45,23 @@ export const selectIsAdmin = (state: AuthState): boolean => hasUserRole(state.us
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
-  loading: true,
+  loading: hasSessionHint(),
 
   checkSession: async () => {
+    // Skip /api/auth/me when there is no prior session hint to avoid unauthenticated 403 console errors
+    if (!hasSessionHint()) {
+      if (get().user !== null || get().loading) {
+        set({ user: null, loading: false });
+      }
+      return;
+    }
+
+    set({ loading: true });
     try {
       const userData = await authService.getMe();
       set({ user: userData });
     } catch {
+      setSessionHint(false);
       set({ user: null });
     } finally {
       set({ loading: false });
@@ -38,9 +72,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ loading: true });
     try {
       const userData = await authService.login(credentials);
+      setSessionHint(true);
       set({ user: userData });
       return userData;
     } catch (error) {
+      setSessionHint(false);
       set({ user: null });
       throw error;
     } finally {
@@ -59,6 +95,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch (error) {
       console.error('Logout error:', error);
     } finally {
+      setSessionHint(false);
       set({ user: null, loading: false });
     }
   },
